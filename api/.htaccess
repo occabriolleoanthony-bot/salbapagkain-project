@@ -1,5 +1,5 @@
-# never serve local config or hidden files
-<FilesMatch "^(config\.local.*\.php|\..*)$">
+# Do not expose internal helper files, hidden files, or local configuration.
+Options -Indexes
+<FilesMatch "^(\.|_.*\.php|config\.local.*\.php|db\.php|notes\.php)$">
     Require all denied
 </FilesMatch>
-Options -Indexes
