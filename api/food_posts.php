@@ -46,7 +46,7 @@ switch ($method) {
 
         $stmt = db()->prepare(
             "SELECT fp.id, fp.donor_id, donor.name AS donor_name,
-                    fp.item, fp.quantity, fp.best_before, fp.status, fp.created_at
+                    fp.item, fp.quantity, fp.best_before, fp.description, fp.status, fp.created_at
              FROM food_posts fp
              INNER JOIN users donor ON donor.id = fp.donor_id
              WHERE $where

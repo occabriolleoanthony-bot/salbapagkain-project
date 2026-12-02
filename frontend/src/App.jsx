@@ -1,84 +1,301 @@
+
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import DonorDashboard from './DonorDashboard.jsx'
+import PartnerDashboard from './PartnerDashboard.jsx'
+import AdminDashboard from './AdminDashboard.jsx'
 
-// Example feature: Notes (Create, Read, Update, Delete).
-// Replace this with your own system, but keep the pattern:
-// React component -> api.js -> /api/<file>.php -> MySQL
+const demoAccounts = [
+  {
+    role: 'Food Donor',
+    email: 'donor@salbapagkain.test',
+    purpose: 'Share surplus food',
+  },
+  {
+    role: 'Partner Group',
+    email: 'partner1@salbapagkain.test',
+    purpose: 'Find and claim food',
+  },
+  {
+    role: 'Administrator',
+    email: 'admin@salbapagkain.test',
+    purpose: 'Manage and verify accounts',
+  },
+]
+
+const roleNames = {
+  food_donor: 'Food Donor',
+  partner_group: 'Partner Group',
+  admin: 'Administrator',
+}
 
 const isStaging = window.location.hostname.includes('-dev.')
 
 export default function App() {
-  const [notes, setNotes] = useState([])
-  const [title, setTitle] = useState('')
-  const [editing, setEditing] = useState(null)   // { id, title }
+  const [user, setUser] = useState(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [checkingSession, setCheckingSession] = useState(true)
 
-  async function load() {
+  // Check if a user is already logged in.
+  useEffect(() => {
+    let cancelled = false
+
+    async function checkSession() {
+      try {
+        const result = await api.get('auth.php')
+        if (!cancelled) setUser(result.user)
+      } catch (e) {
+        if (!cancelled) setError(e.message)
+      } finally {
+        if (!cancelled) setCheckingSession(false)
+      }
+    }
+
+    checkSession()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Log in using the PHP authentication API.
+  async function handleLogin(e) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
     try {
-      setError('')
-      setNotes(await api.get('notes.php'))
+      const result = await api.post('auth.php', {
+        email: email.trim(),
+        password,
+      })
+
+      setUser(result.user)
+      setPassword('')
     } catch (e) {
       setError(e.message)
     } finally {
       setLoading(false)
     }
   }
-  useEffect(() => { load() }, [])
 
-  async function add(e) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try { await api.post('notes.php', { title }); setTitle(''); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function save(e) {
-    e.preventDefault()
-    try { await api.put(`notes.php?id=${editing.id}`, { title: editing.title }); setEditing(null); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this note?')) return
-    try { await api.del(`notes.php?id=${id}`); load() }
-    catch (e) { setError(e.message) }
+  // Fill the login form with a demo account.
+  function selectDemo(account) {
+    setEmail(account.email)
+    setPassword('password')
+    setError('')
   }
 
+  // Log out and clear the current PHP session.
+  async function handleLogout() {
+    setError('')
+
+    try {
+      await api.del('auth.php')
+      setUser(null)
+      setPassword('')
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  if (checkingSession) {
+    return (
+      <main className="loading-screen">
+        <p>Checking your account...</p>
+      </main>
+    )
+  }
+
+  // Show a temporary welcome page after successful login.
+  if (user) {
+
+    if (user.role === 'food_donor') {
   return (
-    <main className="wrap">
-      {isStaging && <div className="staging">STAGING: this is your dev branch, not the released version</div>}
-      <h1>IT304 Project Template</h1>
-      <p className="muted">React frontend → PHP API → MySQL. Replace this page with your own system.</p>
+    <DonorDashboard
+      user={user}
+      onLogout={handleLogout}
+    />
+  )
+}
 
-      <form onSubmit={add} className="row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note…" maxLength={200} />
-        <button>Add</button>
-      </form>
+if (user.role === 'partner_group') {
+  return (
+    <PartnerDashboard
+      user={user}
+      onLogout={handleLogout}
+    />
+  )
+}
 
-      {error && <p className="error">⚠ {error}</p>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <ul className="list">
-          {notes.map((n) => (
-            <li key={n.id}>
-              {editing?.id === n.id ? (
-                <form onSubmit={save} className="row">
-                  <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
-                  <button>Save</button>
-                  <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
-                </form>
-              ) : (
-                <>
-                  <span>{n.title}</span>
-                  <span className="actions">
-                    <button className="ghost" onClick={() => setEditing({ id: n.id, title: n.title })}>Edit</button>
-                    <button className="ghost danger" onClick={() => remove(n.id)}>Delete</button>
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-          {notes.length === 0 && <li className="muted">No notes yet.</li>}
-        </ul>
+if (user.role === 'admin') {
+  return (
+    <AdminDashboard
+      user={user}
+      onLogout={handleLogout}
+    />
+  )
+}
+
+    return (
+      <main className="dashboard-shell">
+        {isStaging && (
+          <div className="staging-banner">
+            DEVELOPMENT VERSION — DEV BRANCH
+          </div>
+        )}
+
+        <header className="dashboard-header">
+          <a className="brand" href="/">
+            <span className="brand-icon">♥</span>
+            <span>SalbaPagkain</span>
+          </a>
+
+          <button className="logout-button" onClick={handleLogout}>
+            Log out
+          </button>
+        </header>
+
+        <section className="welcome-card">
+          <span className="welcome-label">YOUR ACCOUNT</span>
+
+          <h1>Welcome, {user.name}!</h1>
+
+          <p>
+            You are successfully signed in to SalbaPagkain.
+          </p>
+
+          <div className="role-tag">
+            {roleNames[user.role] || user.role}
+          </div>
+
+          <p className="placeholder-message">
+            Your role-specific dashboard will be built in the next steps.
+          </p>
+        </section>
+
+        {error && <p className="error-message">{error}</p>}
+      </main>
+    )
+  }
+
+  // Show the login screen when nobody is logged in.
+  return (
+    <main className="site-shell">
+      {isStaging && (
+        <div className="staging-banner">
+          DEVELOPMENT VERSION — DEV BRANCH
+        </div>
       )}
+
+      <header className="site-header">
+        <a className="brand" href="/">
+          <span className="brand-icon">♥</span>
+          <span>SalbaPagkain</span>
+        </a>
+
+        <span className="header-tagline">
+          Surplus food. Shared hope.
+        </span>
+      </header>
+
+      <section className="login-layout">
+        <div className="intro-panel">
+          <span className="eyebrow">SURPLUS FOOD RESCUE</span>
+
+          <h1>
+            Good food deserves
+            <span> another chance.</span>
+          </h1>
+
+          <p className="intro-description">
+            Connect food donors with partner groups.
+            Rescue surplus food and help feed more people.
+          </p>
+
+          <div className="demo-panel">
+            <h2>Demo accounts</h2>
+            <p className="demo-instruction">
+              Choose an account to fill in the login form.
+            </p>
+
+            <div className="demo-list">
+              {demoAccounts.map((account) => (
+                <button
+                  type="button"
+                  className="demo-account"
+                  key={account.role}
+                  onClick={() => selectDemo(account)}
+                >
+                  <span className="demo-account-info">
+                    <strong>{account.role}</strong>
+                    <small>{account.purpose}</small>
+                  </span>
+                  <span className="demo-arrow">→</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="demo-password">
+              Demo password: <strong>password</strong>
+            </p>
+          </div>
+        </div>
+
+        <section className="login-card">
+          <div className="login-heading">
+            <span className="eyebrow">WELCOME BACK</span>
+            <h2>Sign in to your account</h2>
+            <p>Enter your account details to continue.</p>
+          </div>
+
+          <form onSubmit={handleLogin}>
+            <label htmlFor="email">Email address</label>
+            <input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            {error && (
+              <p className="error-message">{error}</p>
+            )}
+
+            <button
+              className="login-button"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? 'Signing in...' : 'Sign in'}
+              {!loading && <span>→</span>}
+            </button>
+          </form>
+
+          <p className="login-note">
+            Secure login powered by SalbaPagkain.
+          </p>
+        </section>
+      </section>
+
+      <footer className="site-footer">
+        SalbaPagkain · Saving surplus food, one meal at a time.
+      </footer>
     </main>
   )
 }
