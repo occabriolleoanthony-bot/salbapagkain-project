@@ -18,13 +18,16 @@ function json_in(): array {
     return is_array($data) ? $data : [];
 }
 
+
 function db(): PDO {
     static $pdo = null;
-    if ($pdo instanceof PDO) return $pdo;
+
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
 
     $serverConfig = __DIR__ . '/../../config.php';
     $localConfig = __DIR__ . '/config.local.php';
-    $exampleConfig = __DIR__ . '/config.local.example.php';
 
     if (is_file($serverConfig)) {
         $config = require $serverConfig;
@@ -32,20 +35,28 @@ function db(): PDO {
         $config = require $localConfig;
     } else {
         json_out([
-            'error' => 'Database configuration is missing.',
-            'next_step' => 'Copy api/config.local.example.php to api/config.local.php and set your database name.'
+            'error' => 'Database configuration is missing.'
         ], 500);
     }
 
-   $required = ['db_host', 'db_port', 'db_name', 'db_user', 'db_pass'];
+    // These four settings are required.
+    $required = ['db_host', 'db_name', 'db_user', 'db_pass'];
+
     foreach ($required as $key) {
         if (!array_key_exists($key, $config)) {
-            json_out(['error' => 'Database configuration is incomplete.'], 500);
+            json_out([
+                'error' => 'Database configuration is incomplete.'
+            ], 500);
         }
     }
 
-   $pdo = new PDO(
-    "mysql:host={$config['db_host']};port={$config['db_port']};dbname={$config['db_name']};charset=utf8mb4",
+    // Use the configured port, or default to MySQL port 3306.
+    $dbPort = !empty($config['db_port'])
+        ? (int)$config['db_port']
+        : 3306;
+
+    $pdo = new PDO(
+        "mysql:host={$config['db_host']};port={$dbPort};dbname={$config['db_name']};charset=utf8mb4",
         (string)$config['db_user'],
         (string)$config['db_pass'],
         [
@@ -57,6 +68,7 @@ function db(): PDO {
 
     return $pdo;
 }
+
 
 function request_method(): string {
     return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
