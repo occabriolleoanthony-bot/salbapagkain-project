@@ -3,7 +3,8 @@
 
 require __DIR__ . '/_db.php';
 
-db()->query('SELECT 1');
+$healthCheck = db()->prepare('SELECT 1');
+$healthCheck->execute();
 
 json_out([
     'api' => 'ok',

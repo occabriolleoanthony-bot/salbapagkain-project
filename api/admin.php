@@ -9,10 +9,11 @@ $method = request_method();
 switch ($method) {
     case 'GET':
         require_role(['admin']);
-        $stmt = db()->query(
+        $stmt = db()->prepare(
             "SELECT id, name, email, role, is_verified, created_at
              FROM users ORDER BY created_at DESC"
         );
+        $stmt->execute();
         json_out(['data' => $stmt->fetchAll()]);
 
     case 'PUT':

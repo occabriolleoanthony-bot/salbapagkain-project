@@ -150,8 +150,19 @@ if (user.role === 'admin') {
 
         <header className="dashboard-header">
           <a className="brand" href="/">
-            <span className="brand-icon">♥</span>
-            <span>SalbaPagkain</span>
+            <span className="brand-part brand-symbol" aria-hidden="true">
+  <img
+    src={`${import.meta.env.BASE_URL}salbapagkain-logo.png`}
+    alt=""
+  />
+</span>
+
+<span className="brand-part brand-wordmark" aria-hidden="true">
+  <img
+    src={`${import.meta.env.BASE_URL}salbapagkain-logo.png`}
+    alt=""
+  />
+</span>
           </a>
 
           <button className="logout-button" onClick={handleLogout}>
@@ -192,19 +203,27 @@ if (user.role === 'admin') {
       )}
 
       <header className="site-header">
-        <a className="brand" href="/">
-          <span className="brand-icon">♥</span>
-          <span>SalbaPagkain</span>
-        </a>
-
-        <span className="header-tagline">
-          Surplus food. Shared hope.
-        </span>
-      </header>
+  <span className="header-tagline">
+    Surplus food. Shared hope.
+  </span>
+</header>
 
       <section className="login-layout">
         <div className="intro-panel">
-          <span className="eyebrow">SURPLUS FOOD RESCUE</span>
+          <a className="brand login-brand" href="/" aria-label="SalbaPagkain">
+  <img
+    className="brand-symbol-image"
+    src={`${import.meta.env.BASE_URL}salbapagkain-emblem.png`}
+    alt=""
+  />
+
+  <img
+    className="brand-wordmark-image"
+    src={`${import.meta.env.BASE_URL}salbapagkain-wordmark.png`}
+    alt="SalbaPagkain - Surplus Food Rescue"
+  />
+</a>
+
 
           <h1>
             Good food deserves
@@ -230,6 +249,15 @@ if (user.role === 'admin') {
                   key={account.role}
                   onClick={() => selectDemo(account)}
                 >
+
+                 <span className="demo-role-icon" aria-hidden="true">
+  {account.role === 'Food Donor'
+    ? '📦'
+    : account.role === 'Partner Group'
+      ? '👥'
+      : '🛡️'}
+</span>
+
                   <span className="demo-account-info">
                     <strong>{account.role}</strong>
                     <small>{account.purpose}</small>

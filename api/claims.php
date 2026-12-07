@@ -27,12 +27,13 @@ switch ($method) {
             );
             $stmt->execute([(int)$user['id']]);
         } else {
-            $stmt = db()->query(
+            $stmt = db()->prepare(
                 "SELECT c.id, c.food_post_id, c.partner_group_id, c.status, c.claimed_at,
                         fp.item, fp.quantity, fp.best_before
                  FROM claims c INNER JOIN food_posts fp ON fp.id = c.food_post_id
                  ORDER BY c.claimed_at DESC"
             );
+            $stmt->execute();
         }
         json_out(['data' => $stmt->fetchAll()]);
 
@@ -92,67 +93,100 @@ switch ($method) {
         }
 
     case 'PUT':
-        $user = require_role(['partner_group', 'admin']);
-        $id = require_id();
-        $input = json_in();
-        $status = (string)($input['status'] ?? '');
-        if (!in_array($status, ['cancelled', 'completed'], true)) {
-            json_out(['error' => 'Status must be cancelled or completed.'], 422);
+    $user = require_role(['partner_group', 'admin']);
+    $id = require_id();
+    $input = json_in();
+    $status = (string)($input['status'] ?? '');
+
+    if ($status !== 'cancelled') {
+        json_out([
+            'error' => 'Claims can only be cancelled here. Complete the claim through pickup confirmation.'
+        ], 422);
+    }
+
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        // Find the related food post.
+        $find = $pdo->prepare(
+            'SELECT food_post_id FROM claims WHERE id = ?'
+        );
+        $find->execute([$id]);
+        $foodPostId = $find->fetchColumn();
+
+        if (!$foodPostId) {
+            $pdo->rollBack();
+            json_out(['error' => 'Claim not found.'], 404);
         }
 
-        $pdo = db();
-        $pdo->beginTransaction();
-        try {
-            // Find the related post, then lock it before changing claim state.
-            $find = $pdo->prepare('SELECT food_post_id FROM claims WHERE id = ?');
-            $find->execute([$id]);
-            $foodPostId = $find->fetchColumn();
-            if (!$foodPostId) {
-                $pdo->rollBack();
-                json_out(['error' => 'Claim not found.'], 404);
-            }
+        // Lock the food post before changing its claim.
+        $lockPost = $pdo->prepare(
+            'SELECT id FROM food_posts WHERE id = ? FOR UPDATE'
+        );
+        $lockPost->execute([(int)$foodPostId]);
+        $lockPost->fetch();
 
-            $lockPost = $pdo->prepare('SELECT id FROM food_posts WHERE id = ? FOR UPDATE');
-            $lockPost->execute([(int)$foodPostId]);
-            $lockPost->fetch();
+        // Lock the claim.
+        $findClaim = $pdo->prepare(
+            'SELECT id, partner_group_id, status FROM claims WHERE id = ? FOR UPDATE'
+        );
+        $findClaim->execute([$id]);
+        $claim = $findClaim->fetch();
 
-            $findClaim = $pdo->prepare('SELECT id, partner_group_id, status FROM claims WHERE id = ? FOR UPDATE');
-            $findClaim->execute([$id]);
-            $claim = $findClaim->fetch();
-            if (!$claim) {
-                $pdo->rollBack();
-                json_out(['error' => 'Claim not found.'], 404);
-            }
-            if ($user['role'] === 'partner_group' && (int)$claim['partner_group_id'] !== (int)$user['id']) {
-                $pdo->rollBack();
-                json_out(['error' => 'You can only update your own claims.'], 403);
-            }
-            if ($claim['status'] !== 'pending') {
-                $pdo->rollBack();
-                json_out(['error' => 'Only pending claims can be changed.'], 409);
-            }
-
-            $pdo->prepare('UPDATE claims SET status = ? WHERE id = ?')->execute([$status, $id]);
-            if ($status === 'completed') {
-                $pdo->prepare("UPDATE pickups SET pickup_status = 'completed' WHERE food_post_id = ?")
-                    ->execute([(int)$foodPostId]);
-            }
-            if ($status === 'cancelled') {
-                $pdo->prepare(
-                    "UPDATE food_posts
-                     SET status = CASE WHEN best_before > NOW() THEN 'available' ELSE 'expired' END
-                     WHERE id = ?"
-                )->execute([(int)$foodPostId]);
-                $pdo->prepare("UPDATE pickups SET pickup_status = 'cancelled' WHERE food_post_id = ?")
-                    ->execute([(int)$foodPostId]);
-            }
-
-            $pdo->commit();
-            json_out(['message' => 'Claim updated.']);
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $e;
+        if (!$claim) {
+            $pdo->rollBack();
+            json_out(['error' => 'Claim not found.'], 404);
         }
+
+        // Partners can only update their own claims.
+        if (
+            $user['role'] === 'partner_group' &&
+            (int)$claim['partner_group_id'] !== (int)$user['id']
+        ) {
+            $pdo->rollBack();
+            json_out(['error' => 'You can only update your own claims.'], 403);
+        }
+
+        // Only pending claims can be cancelled.
+        if ($claim['status'] !== 'pending') {
+            $pdo->rollBack();
+            json_out(['error' => 'Only pending claims can be changed.'], 409);
+        }
+
+        // Update the claim.
+        $pdo->prepare(
+            'UPDATE claims SET status = ? WHERE id = ?'
+        )->execute([$status, $id]);
+
+        // Reopen the food post if it has not expired.
+        $pdo->prepare(
+            "UPDATE food_posts
+             SET status = CASE
+                WHEN best_before > NOW() THEN 'available'
+                ELSE 'expired'
+             END
+             WHERE id = ?"
+        )->execute([(int)$foodPostId]);
+
+        // Cancel the associated pickup.
+        $pdo->prepare(
+            "UPDATE pickups
+             SET pickup_status = 'cancelled'
+             WHERE food_post_id = ?"
+        )->execute([(int)$foodPostId]);
+
+        $pdo->commit();
+
+        json_out(['message' => 'Claim updated.']);
+
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        throw $e;
+    }
 
     case 'DELETE':
         $user = require_role(['partner_group', 'admin']);

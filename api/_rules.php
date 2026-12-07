@@ -4,11 +4,12 @@ declare(strict_types=1);
 // Business rules shared by the resource endpoints. Include _db.php first.
 
 function expire_old_food_posts(): void {
-    db()->exec(
+    $expire = db()->prepare(
         "UPDATE food_posts
          SET status = 'expired'
          WHERE status = 'available' AND best_before <= NOW()"
     );
+    $expire->execute();
 }
 
 function ensure_claimable_food_post(int $foodPostId): array {

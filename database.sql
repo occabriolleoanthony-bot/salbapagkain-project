@@ -120,9 +120,8 @@ CREATE TABLE pickups (
 
 -- =====================================================
 -- SAMPLE DATA: USERS
--- All passwords are stored as password_hash values.
--- Donor One's hash matches the password used in the tested
--- local setup; the other hashes match the seeded test logins.
+-- All seven demo accounts use the sample password: password.
+-- Passwords are stored as bcrypt hashes, never as plain text.
 -- =====================================================
 
 INSERT INTO users
@@ -130,31 +129,31 @@ INSERT INTO users
 VALUES
 (1, 'System Administrator',
  'admin@salbapagkain.test',
- '$2y$12$6WNUml2lCmMEfMnNeC2yqObtJEeIDYgYYYlVdppcHs3wYaPjfoYni',
+ '$2y$12$GactEUhcHhndFC7lm1Hbcu7S5vKvN12TrX17zadL4Ds/HLkFkzr1m',
  'admin', 1),
 (2, 'Donor One',
  'donor@salbapagkain.test',
- '$2y$12$zI9yPUeb.J3IP9Hw9GVrm.xocOz2FfOkaxf5ZFflNOYkFM2CkHOhi',
+ '$2y$12$GactEUhcHhndFC7lm1Hbcu7S5vKvN12TrX17zadL4Ds/HLkFkzr1m',
  'food_donor', 1),
 (3, 'Donor Two',
  'donor2@salbapagkain.test',
- '$2y$12$mDYemHxhzhBXLa3WSHDMMukDxwy4tCqNEVrIKRBXXqdX2siN/ykgS',
+ '$2y$12$GactEUhcHhndFC7lm1Hbcu7S5vKvN12TrX17zadL4Ds/HLkFkzr1m',
  'food_donor', 1),
 (4, 'Partner Group One',
  'partner1@salbapagkain.test',
- '$2y$12$i2M/gO4xnf9Jo7GL9x7cYulquG6cv5Y6mfjLI5YQxPkm3M9QwQ5ra',
+ '$2y$12$GactEUhcHhndFC7lm1Hbcu7S5vKvN12TrX17zadL4Ds/HLkFkzr1m',
  'partner_group', 1),
 (5, 'Partner Group Two',
  'partner2@salbapagkain.test',
- '$2y$12$i2M/gO4xnf9Jo7GL9x7cYulquG6cv5Y6mfjLI5YQxPkm3M9QwQ5ra',
+ '$2y$12$GactEUhcHhndFC7lm1Hbcu7S5vKvN12TrX17zadL4Ds/HLkFkzr1m',
  'partner_group', 1),
 (6, 'Pending Partner',
  'pending.partner@salbapagkain.test',
- '$2y$12$i2M/gO4xnf9Jo7GL9x7cYulquG6cv5Y6mfjLI5YQxPkm3M9QwQ5ra',
+ '$2y$12$GactEUhcHhndFC7lm1Hbcu7S5vKvN12TrX17zadL4Ds/HLkFkzr1m',
  'partner_group', 0),
 (7, 'Pending Donor',
  'pending.donor@salbapagkain.test',
- '$2y$12$mDYemHxhzhBXLa3WSHDMMukDxwy4tCqNEVrIKRBXXqdX2siN/ykgS',
+ '$2y$12$GactEUhcHhndFC7lm1Hbcu7S5vKvN12TrX17zadL4Ds/HLkFkzr1m',
  'food_donor', 0);
 
 -- =====================================================

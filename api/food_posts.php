@@ -44,13 +44,17 @@ switch ($method) {
         $count->execute($params);
         $total = (int)$count->fetchColumn();
 
+        $orderBy = $user['role'] === 'partner_group'
+    ? 'fp.best_before ASC, fp.created_at DESC, fp.id DESC'
+    : 'fp.created_at DESC, fp.id DESC';
+
         $stmt = db()->prepare(
             "SELECT fp.id, fp.donor_id, donor.name AS donor_name,
                     fp.item, fp.quantity, fp.best_before, fp.description, fp.status, fp.created_at
              FROM food_posts fp
              INNER JOIN users donor ON donor.id = fp.donor_id
              WHERE $where
-             ORDER BY fp.best_before ASC
+             ORDER BY $orderBy
              LIMIT ? OFFSET ?"
         );
         $i = 1;

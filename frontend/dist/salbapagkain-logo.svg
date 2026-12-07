@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 90">
+  <title>SalbaPagkain - Surplus Food Rescue</title>
+
+  <g transform="translate(5 5)">
+    <rect width="80" height="80" rx="22" fill="#176B4A"/>
+
+    <!-- Heart -->
+    <path d="M40 65 C32 57 13 44 13 29
+      C13 19 21 13 29 16 C34 17 38 21 40 26
+      C44 16 53 13 61 18 C73 27 63 45 40 65Z"
+      fill="#F8F6EA"/>
+
+    <!-- Food box -->
+    <path d="M22 39 L40 47 L58 39 L55 57 L25 57Z"
+      fill="#B97739"/>
+    <path d="M22 39 L31 32 L40 39 L49 32 L58 39 L40 47Z"
+      fill="#E7A24C"/>
+
+    <!-- Leaves -->
+    <path d="M36 34 C32 25 36 20 43 17
+      C45 26 42 31 36 34Z" fill="#5A9B57"/>
+    <path d="M41 34 C44 25 50 24 56 26
+      C53 33 47 36 41 34Z" fill="#83B95C"/>
+
+    <!-- Food accent -->
+    <circle cx="31" cy="46" r="4" fill="#D96C37"/>
+  </g>
+
+  <text x="100" y="45"
+    font-family="Arial, sans-serif"
+    font-size="31"
+    font-weight="800"
+    fill="#176B4A">Salba<tspan fill="#D9892F">Pagkain</tspan></text>
+
+  <text x="102" y="66"
+    font-family="Arial, sans-serif"
+    font-size="10"
+    font-weight="700"
+    letter-spacing="2.2"
+    fill="#55705E">SURPLUS FOOD RESCUE</text>
+</svg>

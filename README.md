@@ -137,14 +137,14 @@ The food posts API supports searching and pagination.
 - Food posts are not completely deleted from the database. Their status changes to `removed` instead.
 - Cancelled claims remain in the database as part of the claim history.
 - Food posts are marked as expired when the API checks them after their best-before time. This is handled by PHP during API requests, not by a separate background process.
-- The frontend can refresh the available-food list every few seconds in a later activity.
+- The partner dashboard refreshes available food, claims, and pickups every five seconds.
 
 ## Security
 
 - Passwords are stored as hashes, not plain text.
 - The API uses `password_verify()` to check login passwords.
 - Protected endpoints check the user's session and role.
-- Prepared statements are used when working with user-supplied database values.
+- Active API database operations use PDO prepared statements, including fixed SQL statements.
 - Database settings are kept in a local configuration file instead of being placed directly in the API code.
 
 ## Development Workflow
